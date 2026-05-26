@@ -1,0 +1,119 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlserver"
+  url      = env("DATABASE_URL")
+}
+
+model account {
+  id                    String    @id(map: "PK_account") @db.VarChar(36)
+  accountId             String    @db.VarChar(Max)
+  providerId            String    @db.VarChar(Max)
+  userId                String    @db.VarChar(36)
+  accessToken           String?   @db.VarChar(Max)
+  refreshToken          String?   @db.VarChar(Max)
+  idToken               String?   @db.VarChar(Max)
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?   @db.VarChar(Max)
+  password              String?   @db.VarChar(Max)
+  createdAt             DateTime  @default(now(), map: "DF__account__created__59063A47")
+  updatedAt             DateTime
+  user                  user      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_account_userId")
+}
+
+model clients {
+  id                     Int           @id(map: "PK_clients") @default(autoincrement())
+  countryId              Int
+  name                   String        @db.NVarChar(120)
+  dni                    String        @unique(map: "UQ_clients_dni") @db.VarChar(60)
+  economicActivity       String        @db.VarChar(160)
+  sourceOfFunds          String        @db.VarChar(160)
+  estimatedMonthlyAmount Decimal       @db.Decimal(18, 2)
+  email                  String?       @db.VarChar(100)
+  phone                  String?       @db.VarChar(30)
+  birthDate              DateTime?     @db.Date
+  countries              countries     @relation(fields: [countryId], references: [id], onUpdate: NoAction, map: "FK_clients_countries")
+  risk_alerts            risk_alerts[]
+  risks                  risks[]
+}
+
+model countries {
+  id        Int       @id(map: "PK_countries") @default(autoincrement())
+  name      String    @unique(map: "UQ_countries_name") @db.VarChar(80)
+  isoCode   String    @unique(map: "UQ_countries_isoCode") @db.VarChar(3)
+  phoneCode String    @db.VarChar(10)
+  clients   clients[]
+}
+
+model risk_alerts {
+  id                Int               @id(map: "PK_risk_alerts") @default(autoincrement())
+  clientId          Int
+  riskAlertTypeId   Int
+  message           String            @db.NVarChar(255)
+  isActive          Boolean           @default(true, map: "DF__risk_aler__isAct__49C3F6B7")
+  createdAt         DateTime          @default(now(), map: "DF__risk_aler__creat__4AB81AF0") @db.DateTime
+  clients           clients           @relation(fields: [clientId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_risk_alerts_clients")
+  risks_alert_types risks_alert_types @relation(fields: [riskAlertTypeId], references: [id], onUpdate: NoAction, map: "FK_risk_alerts_risks_alert_types")
+}
+
+model risks {
+  id           Int          @id(map: "PK_risks") @default(autoincrement())
+  clientId     Int
+  riskLevelId  Int
+  evaluatedAt  DateTime     @default(now(), map: "DF__risks__evaluated__4222D4EF") @db.DateTime
+  clients      clients      @relation(fields: [clientId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_risks_clients")
+  risks_levels risks_levels @relation(fields: [riskLevelId], references: [id], onUpdate: NoAction, map: "FK_risks_risks_levels")
+}
+
+model risks_alert_types {
+  id          Int           @id(map: "PK_risks_alert_types") @default(autoincrement())
+  type        String        @unique(map: "UQ_risks_alert_types_type") @db.VarChar(50)
+  risk_alerts risk_alerts[]
+}
+
+model risks_levels {
+  id    Int     @id(map: "PK_risks_levels") @default(autoincrement())
+  name  String  @unique(map: "UQ_risks_levels_name") @db.VarChar(15)
+  risks risks[]
+}
+
+model session {
+  id             String   @id(map: "PK_session") @db.VarChar(36)
+  expiresAt      DateTime
+  token          String   @unique(map: "UQ_session_token") @db.VarChar(255)
+  createdAt      DateTime @default(now(), map: "DF__session__created__5DCAEF64")
+  updatedAt      DateTime
+  ipAddress      String?  @db.VarChar(Max)
+  userAgent      String?  @db.VarChar(Max)
+  userId         String   @db.VarChar(36)
+  impersonatedBy String?  @db.VarChar(Max)
+  user           user     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_session_user")
+}
+
+model user {
+  id            String    @id(map: "PK_user") @db.VarChar(36)
+  name          String    @db.NVarChar(255)
+  email         String    @unique(map: "UQ_user_email") @db.VarChar(255)
+  emailVerified Boolean   @default(true, map: "DF__user__emailVerif__5070F446")
+  image         String?   @db.VarChar(Max)
+  role          String    @db.VarChar(Max)
+  banned        Int?      @db.SmallInt
+  banReason     String?   @db.VarChar(Max)
+  banExpires    DateTime?
+  createdAt     DateTime  @default(now(), map: "DF__user__createdAt__5165187F")
+  updatedAt     DateTime  @default(now(), map: "DF__user__updatedAt__52593CB8")
+  account       account[]
+  session       session[]
+}
+
+model verification {
+  id         String   @id(map: "PK_verification") @db.VarChar(36)
+  identifier String   @db.VarChar(Max)
+  value      String   @db.VarChar(Max)
+  expiresAt  DateTime
+  createdAt  DateTime @default(now(), map: "DF__verificat__creat__5535A963")
+  updatedAt  DateTime @default(now(), map: "DF__verificat__updat__5629CD9C")
+}
